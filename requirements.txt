@@ -1,0 +1,19 @@
+# Acorn Counter — dependencies for all three scripts
+# Python 3.11 recommended. Install into a venv (see README).
+#
+# NOTE: torch + torchvision are intentionally NOT pinned here.
+# ultralytics installs the correct matched pair automatically; pinning
+# them by hand is the #1 cause of broken YOLO installs.
+
+# --- training (train_acorn_counter.py, acorn_v2.py) ---
+ultralytics>=8.3.0
+scikit-learn>=1.3.0
+tqdm>=4.65.0
+
+# --- inference / GUI (acorn_gui.py) ---
+onnxruntime>=1.17.0
+gradio>=4.44.0
+
+# --- shared ---
+numpy>=1.26.0,<2.2.0
+pillow>=10.0.0

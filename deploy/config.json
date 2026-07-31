@@ -1,0 +1,22 @@
+{
+  "acorn_count": {
+    "conf_threshold": 0.25,
+    "nms_iou": 0.4,
+    "tile_size": 640,
+    "tile_stride": 576,
+    "center_dedup_px": 0,
+    "calibration": {
+      "a": 1.0,
+      "b": 0.0
+    },
+    "use_calibration": false
+  },
+  "acorn_type": {
+    "classes": [
+      "Heavy",
+      "Medium",
+      "Light"
+    ],
+    "input_size": 224
+  }
+}

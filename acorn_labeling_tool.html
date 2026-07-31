@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌳 Acorn Labeling Tool</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800;900&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --forest:   #1c2b1e;
+  --canopy:   #243328;
+  --bark:     #2f4232;
+  --moss:     #3d5c42;
+  --leaf:     #5a8c5f;
+  --sage:     #7daa82;
+  --mist:     #b8d4bb;
+  --cream:    #f2efe6;
+  --acorn:    #c8853a;
+  --acorn-h:  #e09848;
+  --red:      #d95f4b;
+  --red-h:    #e8705e;
+  --gold:     #e8c547;
+  --text:     #e8ede9;
+  --subtext:  #8aad8e;
+  --border:   rgba(93,140,95,0.25);
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--forest);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── HEADER ─────────────────────────────────────────── */
+header {
+  background: var(--canopy);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.logo { font-size: 1.5rem; }
+.app-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--mist);
+  letter-spacing: -0.3px;
+}
+.app-sub {
+  font-size: 0.75rem;
+  color: var(--subtext);
+  font-weight: 400;
+  margin-top: 1px;
+}
+.header-spacer { flex: 1; }
+.shortcut-bar {
+  display: flex;
+  gap: 14px;
+  font-size: 0.7rem;
+  color: var(--subtext);
+  font-family: 'DM Mono', monospace;
+}
+.sc { display: flex; align-items: center; gap: 5px; }
+.sc kbd {
+  background: var(--bark);
+  border: 1px solid var(--moss);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.68rem;
+  color: var(--mist);
+}
+
+/* ─── LAYOUT ─────────────────────────────────────────── */
+.workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────── */
+.sidebar {
+  width: 270px;
+  flex-shrink: 0;
+  background: var(--canopy);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--moss) transparent;
+}
+
+.card {
+  background: var(--bark);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.card-title {
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--sage);
+  margin-bottom: 10px;
+}
+
+/* ─── UPLOAD ZONE ─────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--moss);
+  border-radius: 8px;
+  padding: 22px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(61,92,66,0.2);
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--sage);
+  background: rgba(93,140,95,0.15);
+  transform: scale(1.01);
+}
+.drop-icon { font-size: 2rem; display: block; margin-bottom: 6px; }
+.drop-zone p { font-size: 0.8rem; color: var(--subtext); line-height: 1.4; }
+.drop-zone strong { color: var(--mist); font-weight: 700; }
+#fileInput { display: none; }
+
+/* ─── COUNT DISPLAY ───────────────────────────────────── */
+.count-block {
+  text-align: center;
+  padding: 6px 0 4px;
+}
+.count-num {
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.15s;
+}
+.count-num.bump { transform: scale(1.25); }
+.count-label { font-size: 0.72rem; color: var(--subtext); margin-top: 3px; }
+.count-total { font-size: 0.7rem; color: var(--sage); margin-top: 5px; font-weight: 600; }
+
+/* ─── BUTTONS ─────────────────────────────────────────── */
+.btn-row { display: flex; gap: 7px; }
+.btn {
+  flex: 1;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+.btn:not(:disabled):hover { transform: translateY(-1px); }
+.btn:not(:disabled):active { transform: translateY(0); }
+
+.btn-undo  { background: var(--acorn);  color: #fff; }
+.btn-undo:not(:disabled):hover  { background: var(--acorn-h); }
+.btn-clear { background: var(--red);    color: #fff; }
+.btn-clear:not(:disabled):hover { background: var(--red-h); }
+.btn-export {
+  width: 100%;
+  padding: 11px;
+  background: linear-gradient(135deg, #4a8c50 0%, #2d6634 100%);
+  color: #fff;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  border: 1px solid rgba(255,255,255,0.15);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+}
+.btn-export:not(:disabled):hover {
+  background: linear-gradient(135deg, #5aa060 0%, #3a7a42 100%);
+  box-shadow: 0 5px 18px rgba(0,0,0,0.4);
+}
+
+/* ─── ZOOM BUTTONS ─────────────────────────────────────── */
+.zoom-row { display: flex; gap: 6px; }
+.btn-zoom {
+  flex: 1;
+  padding: 7px 4px;
+  background: var(--moss);
+  color: var(--mist);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+.btn-zoom:hover { background: var(--leaf); }
+.zoom-hint { font-size: 0.7rem; color: var(--subtext); text-align: center; margin-top: 7px; line-height: 1.5; }
+
+/* ─── IMAGE LIST ───────────────────────────────────────── */
+.img-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.nav-btn {
+  background: var(--moss);
+  border: 1px solid var(--border);
+  color: var(--mist);
+  border-radius: 6px;
+  width: 30px; height: 30px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.nav-btn:hover { background: var(--leaf); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.nav-label { flex: 1; text-align: center; font-size: 0.75rem; color: var(--subtext); font-family: 'DM Mono', monospace; }
+
+.img-list { max-height: 130px; overflow-y: auto; }
+.img-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: background 0.12s;
+  gap: 6px;
+}
+.img-item:hover { background: var(--moss); }
+.img-item.active { background: var(--leaf); color: #fff; }
+.img-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.img-badge {
+  background: rgba(0,0,0,0.25);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.img-item.active .img-badge { background: rgba(0,0,0,0.3); }
+
+/* ─── INSTRUCTIONS ─────────────────────────────────────── */
+.steps { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.76rem;
+  color: var(--mist);
+  line-height: 1.4;
+}
+.step-num {
+  background: var(--moss);
+  color: var(--gold);
+  border-radius: 50%;
+  width: 18px; height: 18px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+/* ─── EXPORT INFO ──────────────────────────────────────── */
+.export-note {
+  background: rgba(93,140,95,0.12);
+  border: 1px solid var(--moss);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  color: var(--subtext);
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.export-note strong { color: var(--sage); }
+
+/* ─── CANVAS AREA ──────────────────────────────────────── */
+.canvas-wrap {
+  flex: 1;
+  position: relative;
+  background: #0e1810;
+  overflow: hidden;
+  cursor: crosshair;
+}
+#mainCanvas { position: absolute; top: 0; left: 0; touch-action: none; }
+
+.canvas-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  gap: 12px;
+  opacity: 0.35;
+}
+.canvas-empty .big-icon { font-size: 5rem; }
+.canvas-empty p { font-size: 1rem; color: var(--subtext); }
+
+/* ─── STATUS BAR ───────────────────────────────────────── */
+.status-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(28, 43, 30, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 16px;
+  font-size: 0.72rem;
+  color: var(--subtext);
+  backdrop-filter: blur(6px);
+  font-family: 'DM Mono', monospace;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.status-bar span { color: var(--sage); }
+
+/* ─── TOAST ────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--leaf);
+  color: #fff;
+  padding: 10px 22px;
+  border-radius: 30px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+  opacity: 0;
+  z-index: 999;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <span class="logo">🌳</span>
+  <div>
+    <div class="app-title">Acorn Labeling Tool</div>
+    <div class="app-sub">Click on each acorn to mark it</div>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="shortcut-bar">
+    <div class="sc"><kbd>Scroll</kbd> zoom</div>
+    <div class="sc"><kbd>Right-drag</kbd> pan</div>
+    <div class="sc"><kbd>Ctrl Z</kbd> undo</div>
+    <div class="sc"><kbd>← →</kbd> images</div>
+    <div class="sc"><kbd>F</kbd> fit</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="workspace">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-scroll">
+
+      <!-- UPLOAD -->
+      <div class="card">
+        <div class="card-title">📁 Load Image(s)</div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <span class="drop-icon">📂</span>
+          <p><strong>Click here</strong> to choose<br>or drag &amp; drop images</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" multiple>
+      </div>
+
+      <!-- IMAGE LIST -->
+      <div class="card" id="imgNavCard" style="display:none">
+        <div class="card-title">🖼️ Images</div>
+        <div class="img-nav-row">
+          <button class="nav-btn" id="btnPrev" onclick="prevImage()">◀</button>
+          <div class="nav-label" id="navLabel">1 / 1</div>
+          <button class="nav-btn" id="btnNext" onclick="nextImage()">▶</button>
+        </div>
+        <div class="img-list" id="imgList"></div>
+      </div>
+
+      <!-- COUNT -->
+      <div class="card">
+        <div class="card-title">🔢 This Image</div>
+        <div class="count-block">
+          <div class="count-num" id="countNum">0</div>
+          <div class="count-label">acorns labeled</div>
+          <div class="count-total" id="countTotal"></div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="card">
+        <div class="card-title">✏️ Edit Points</div>
+        <div class="btn-row">
+          <button class="btn btn-undo" id="btnUndo" onclick="undoLast()" disabled>↩ Undo</button>
+          <button class="btn btn-clear" id="btnClear" onclick="clearPoints()" disabled>🗑 Clear</button>
+        </div>
+      </div>
+
+      <!-- ZOOM -->
+      <div class="card">
+        <div class="card-title">🔍 Zoom</div>
+        <div class="zoom-row">
+          <button class="btn-zoom" onclick="zoomIn()">＋ In</button>
+          <button class="btn-zoom" onclick="zoomOut()">－ Out</button>
+          <button class="btn-zoom" onclick="resetView()">⟳ Fit</button>
+        </div>
+        <div class="zoom-hint">Scroll wheel to zoom · Right-click and drag to move around</div>
+      </div>
+
+      <!-- EXPORT -->
+      <div class="card">
+        <div class="card-title">💾 Save &amp; Send</div>
+        <button class="btn btn-export" id="btnExport" onclick="exportLabels()" disabled>
+          ⬇ Download Label File
+        </button>
+        <div class="export-note">
+          Downloads <strong>acorn_labels.json</strong><br>
+          Send this file back to your contact for model training.
+        </div>
+      </div>
+
+      <!-- HOW TO -->
+      <div class="card">
+        <div class="card-title">📖 How To Use</div>
+        <ul class="steps">
+          <li class="step"><span class="step-num">1</span><span>Click <strong>"Load Images"</strong> and pick your tree photo(s)</span></li>
+          <li class="step"><span class="step-num">2</span><span>Use <strong>scroll wheel</strong> to zoom into the acorn area</span></li>
+          <li class="step"><span class="step-num">3</span><span><strong>Right-click and drag</strong> to move around the image</span></li>
+          <li class="step"><span class="step-num">4</span><span><strong>Left-click</strong> on each acorn you can see — a numbered dot will appear</span></li>
+          <li class="step"><span class="step-num">5</span><span>Made a mistake? Hit <strong>Undo</strong> to remove the last point</span></li>
+          <li class="step"><span class="step-num">6</span><span>Label all images, then click <strong>Download Label File</strong></span></li>
+          <li class="step"><span class="step-num">7</span><span>Send the downloaded <strong>.json file</strong> back for training</span></li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="mainCanvas"></canvas>
+    <div class="canvas-empty" id="emptyMsg">
+      <div class="big-icon">🌿</div>
+      <p>Load an image to start labeling</p>
+    </div>
+    <div class="status-bar" id="statusBar">
+      zoom: <span id="zoomPct">100%</span> &nbsp;|&nbsp; image: <span id="imgInfo">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const S = {
+  images: [],      // [{name, img, points:[{x,y}]}]
+  idx: -1,
+  scale: 1,
+  ox: 0, oy: 0,   // canvas offset
+  panning: false,
+  px: 0, py: 0,   // pan start screen
+  pox: 0, poy: 0, // pan start offset
+  moved: false,    // distinguish click vs drag
+  cw: 0, ch: 0,   // canvas dimensions
+};
+
+const canvas = document.getElementById('mainCanvas');
+const ctx    = canvas.getContext('2d');
+const wrap   = document.getElementById('canvasWrap');
+
+/* ============================================================
+   CANVAS SIZE
+   ============================================================ */
+function resize() {
+  S.cw = wrap.clientWidth;
+  S.ch = wrap.clientHeight;
+  canvas.width  = S.cw;
+  canvas.height = S.ch;
+  draw();
+}
+new ResizeObserver(resize).observe(wrap);
+resize();
+
+/* ============================================================
+   FILE LOADING
+   ============================================================ */
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('over'); loadFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => { loadFiles(e.target.files); fileInput.value = ''; });
+
+function loadFiles(files) {
+  const imgs = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) return;
+  let pending = imgs.length;
+  imgs.forEach(file => {
+    const el = new Image();
+    el.onload = () => {
+      if (!S.images.find(i => i.name === file.name)) {
+        S.images.push({ name: file.name, img: el, points: [] });
+      }
+      if (--pending === 0) {
+        if (S.idx === -1) { S.idx = 0; fitView(); }
+        refresh();
+        draw();
+        toast(`✅ Loaded ${imgs.length} image${imgs.length>1?'s':''}`);
+      }
+    };
+    el.src = URL.createObjectURL(file);
+  });
+}
+
+/* ============================================================
+   VIEW TRANSFORMS
+   ============================================================ */
+function fitView() {
+  if (S.idx < 0) return;
+  const img = S.images[S.idx].img;
+  const s = Math.min(S.cw / img.width, S.ch / img.height) * 0.96;
+  S.scale = s;
+  S.ox = (S.cw - img.width  * s) / 2;
+  S.oy = (S.ch - img.height * s) / 2;
+}
+
+function s2i(sx, sy) { return { x: (sx - S.ox) / S.scale, y: (sy - S.oy) / S.scale }; }
+function i2s(ix, iy) { return { x: ix * S.scale + S.ox,   y: iy * S.scale + S.oy   }; }
+
+function zoomAt(cx, cy, factor) {
+  const before = s2i(cx, cy);
+  S.scale = Math.max(0.05, Math.min(40, S.scale * factor));
+  const after  = s2i(cx, cy);
+  S.ox += (after.x - before.x) * S.scale;
+  S.oy += (after.y - before.y) * S.scale;
+  draw();
+  updateStatus();
+}
+
+function zoomIn()   { zoomAt(S.cw/2, S.ch/2, 1.3); }
+function zoomOut()  { zoomAt(S.cw/2, S.ch/2, 1/1.3); }
+function resetView(){ fitView(); draw(); updateStatus(); }
+
+/* ============================================================
+   MOUSE EVENTS
+   ============================================================ */
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1/1.12);
+}, { passive: false });
+
+canvas.addEventListener('mousedown', e => {
+  e.preventDefault();
+  const r  = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left;
+  const sy = e.clientY - r.top;
+  S.moved = false;
+
+  if (e.button === 2 || e.button === 1) {          // right/middle → pan
+    S.panning = true;
+    S.px = sx; S.py = sy;
+    S.pox = S.ox; S.poy = S.oy;
+    canvas.style.cursor = 'grabbing';
+  } else if (e.button === 0) {                      // left → remember start
+    S.px = sx; S.py = sy;
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!S.panning) return;
+  const r  = canvas.getBoundingClientRect();
+  S.ox = S.pox + (e.clientX - r.left - S.px);
+  S.oy = S.poy + (e.clientY - r.top  - S.py);
+  S.moved = true;
+  draw();
+  updateStatus();
+});
+
+canvas.addEventListener('mouseup', e => {
+  const r  = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left;
+  const sy = e.clientY - r.top;
+
+  if (e.button === 2 || e.button === 1) {
+    S.panning = false;
+    canvas.style.cursor = 'crosshair';
+    return;
+  }
+  if (e.button === 0 && !S.panning) {
+    // Treat as click only if not dragging significantly
+    const dist = Math.hypot(sx - S.px, sy - S.py);
+    if (dist < 5) addPoint(sx, sy);
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  S.panning = false;
+  canvas.style.cursor = 'crosshair';
+});
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ============================================================
+   TOUCH EVENTS
+   ============================================================ */
+let lastPinchDist = null;
+let touchStartPos = null;
+
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    const r = canvas.getBoundingClientRect();
+    const t = e.touches[0];
+    const sx = t.clientX - r.left, sy = t.clientY - r.top;
+    S.panning = true; S.moved = false;
+    S.px = sx; S.py = sy;
+    S.pox = S.ox; S.poy = S.oy;
+    touchStartPos = { x: sx, y: sy };
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  if (e.touches.length === 1 && S.panning) {
+    const t = e.touches[0];
+    const dx = t.clientX - r.left - S.px;
+    const dy = t.clientY - r.top  - S.py;
+    if (Math.hypot(dx, dy) > 5) S.moved = true;
+    S.ox = S.pox + dx;
+    S.oy = S.poy + dy;
+    draw();
+  } else if (e.touches.length === 2) {
+    const t1 = e.touches[0], t2 = e.touches[1];
+    const dist = Math.hypot(t1.clientX-t2.clientX, t1.clientY-t2.clientY);
+    if (lastPinchDist) {
+      const cx = (t1.clientX + t2.clientX) / 2 - r.left;
+      const cy = (t1.clientY + t2.clientY) / 2 - r.top;
+      zoomAt(cx, cy, dist / lastPinchDist);
+    }
+    lastPinchDist = dist;
+    S.moved = true;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  lastPinchDist = null;
+  const r = canvas.getBoundingClientRect();
+  if (!S.moved && e.changedTouches.length === 1 && e.touches.length === 0) {
+    const t  = e.changedTouches[0];
+    addPoint(t.clientX - r.left, t.clientY - r.top);
+  }
+  S.panning = false;
+}, { passive: false });
+
+/* ============================================================
+   ADD / REMOVE POINTS
+   ============================================================ */
+function addPoint(sx, sy) {
+  if (S.idx < 0) return;
+  const pt  = s2i(sx, sy);
+  const ent = S.images[S.idx];
+  if (pt.x < 0 || pt.y < 0 || pt.x > ent.img.width || pt.y > ent.img.height) return;
+  ent.points.push({ x: Math.round(pt.x), y: Math.round(pt.y) });
+  bumpCount();
+  refresh();
+  draw();
+}
+
+function undoLast() {
+  if (S.idx < 0) return;
+  const ent = S.images[S.idx];
+  if (!ent.points.length) return;
+  ent.points.pop();
+  refresh();
+  draw();
+}
+
+function clearPoints() {
+  if (S.idx < 0) return;
+  if (!confirm('Remove all labeled points on this image?')) return;
+  S.images[S.idx].points = [];
+  refresh();
+  draw();
+}
+
+/* ============================================================
+   DRAW
+   ============================================================ */
+const COLORS = ['#ffd700','#ff6b6b','#7bed9f','#70a1ff','#eccc68','#ff4757','#2ed573'];
+
+function draw() {
+  ctx.clearRect(0, 0, S.cw, S.ch);
+  if (S.idx < 0 || !S.images.length) {
+    document.getElementById('emptyMsg').style.display = 'flex';
+    return;
+  }
+  document.getElementById('emptyMsg').style.display = 'none';
+
+  const ent = S.images[S.idx];
+
+  // Image
+  ctx.save();
+  ctx.translate(S.ox, S.oy);
+  ctx.scale(S.scale, S.scale);
+  ctx.drawImage(ent.img, 0, 0);
+  ctx.restore();
+
+  // Points — fixed screen-space radius regardless of zoom
+  const R = 11;
+  ent.points.forEach((pt, i) => {
+    const sp = i2s(pt.x, pt.y);
+    const col = i === ent.points.length - 1 ? '#ff4757' : COLORS[i % COLORS.length];
+
+    // shadow ring
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, R + 3, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fill();
+
+    // filled circle
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, R, 0, Math.PI*2);
+    ctx.fillStyle = col;
+    ctx.fill();
+
+    // white border
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, R, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // number
+    ctx.fillStyle = i === ent.points.length - 1 ? '#fff' : '#000';
+    ctx.font = `bold ${R * 1.15}px Nunito, Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, sp.x, sp.y);
+  });
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function prevImage() { if (S.idx > 0)                     { S.idx--; fitView(); refresh(); draw(); } }
+function nextImage() { if (S.idx < S.images.length - 1)   { S.idx++; fitView(); refresh(); draw(); } }
+function goTo(i)     { S.idx = i; fitView(); refresh(); draw(); }
+
+/* ============================================================
+   UI REFRESH
+   ============================================================ */
+function refresh() {
+  const has = S.images.length > 0;
+  const ent = has ? S.images[S.idx] : null;
+  const n   = ent ? ent.points.length : 0;
+  const tot = S.images.reduce((a, i) => a + i.points.length, 0);
+
+  document.getElementById('countNum').textContent = n;
+  document.getElementById('countTotal').textContent =
+    S.images.length > 1 ? `${tot} total across all images` : '';
+
+  document.getElementById('btnUndo').disabled  = n === 0;
+  document.getElementById('btnClear').disabled = n === 0;
+  document.getElementById('btnExport').disabled = tot === 0;
+  document.getElementById('imgNavCard').style.display = has ? 'block' : 'none';
+
+  if (has) {
+    document.getElementById('navLabel').textContent = `${S.idx+1} / ${S.images.length}`;
+    document.getElementById('btnPrev').disabled = S.idx === 0;
+    document.getElementById('btnNext').disabled = S.idx === S.images.length - 1;
+
+    document.getElementById('imgList').innerHTML = S.images.map((img, i) => `
+      <div class="img-item ${i === S.idx ? 'active' : ''}" onclick="goTo(${i})">
+        <span class="name" title="${img.name}">${img.name.length>22 ? img.name.slice(0,20)+'…' : img.name}</span>
+        <span class="img-badge">${img.points.length}pts</span>
+      </div>
+    `).join('');
+  }
+
+  updateStatus();
+}
+
+function updateStatus() {
+  document.getElementById('zoomPct').textContent = Math.round(S.scale * 100) + '%';
+  if (S.idx >= 0) {
+    const img = S.images[S.idx].img;
+    document.getElementById('imgInfo').textContent = `${img.width} × ${img.height}px`;
+  }
+}
+
+/* ============================================================
+   COUNT BUMP ANIMATION
+   ============================================================ */
+function bumpCount() {
+  const el = document.getElementById('countNum');
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 200);
+}
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+function exportLabels() {
+  const labeled = S.images.filter(i => i.points.length > 0);
+  if (!labeled.length) { toast('⚠️ No points labeled yet!'); return; }
+
+  const out = labeled.map(img => ({
+    filename: img.name,
+    count:    img.points.length,
+    points:   img.points.map(p => [p.x, p.y])
+  }));
+
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'acorn_labels.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  toast(`✅ Downloaded labels for ${labeled.length} image${labeled.length>1?'s':''}`);
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ============================================================
+   KEYBOARD SHORTCUTS
+   ============================================================ */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoLast(); }
+  else if (e.key === 'ArrowRight') nextImage();
+  else if (e.key === 'ArrowLeft')  prevImage();
+  else if (e.key === '+' || e.key === '=') zoomIn();
+  else if (e.key === '-') zoomOut();
+  else if (e.key === 'f' || e.key === 'F' || e.key === '0') resetView();
+});
+
+refresh();
+</script>
+</body>
+</html>
